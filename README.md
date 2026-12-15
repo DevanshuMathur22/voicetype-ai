@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VoiceType AI
 
-## Getting Started
+VoiceType is a Tauri desktop app for dictating into the focused text field in browsers and other desktop apps. Its global shortcut is `Command+Space` on macOS and `Control+Alt+Space` on Windows and Linux.
 
-First, run the development server:
+## Run it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+For the already-built Apple Silicon Mac app, open `VoiceType AI.app` in this folder.
+
+The app stays in the menu bar after its window is closed. Use the menu bar icon to reopen it or quit.
+
+To run the development version from a terminal:
+
+```sh
+npm install
+npm run tauri dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The first run needs an internet connection to download the roughly 150 MB Whisper base model. After that, offline speech recognition runs on-device. No paid AI service is required.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Dictate
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Open VoiceType and download the offline model from the dashboard.
+2. Grant microphone permission when prompted. On macOS, also allow VoiceType under **System Settings → Privacy & Security → Accessibility** so it can type into other apps.
+3. In the app or browser where you want text, focus its text field.
+4. Press `Command+Space` on macOS or `Control+Alt+Space` on Windows and Linux, then speak. VoiceType types each completed phrase after a short pause; press the shortcut again to stop while that field is still focused.
 
-## Learn More
+Use the shortcut for cross-app dictation. Clicking **Start dictation** brings the VoiceType window forward, so speech started that way has no destination in another app until you focus its text field. macOS may reserve `Command+Space` for Spotlight; if VoiceType reports that the shortcut is unavailable, reassign Spotlight’s shortcut and reopen VoiceType. Cross-app typing also requires VoiceType AI to be enabled under **System Settings → Privacy & Security → Accessibility**.
 
-To learn more about Next.js, take a look at the following resources:
+Audio is held in memory during the session and is not saved to a recording file. The shortcut works while VoiceType is running.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Online word correction
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Online mode still uses the local Whisper model for speech recognition. It sends only the recognized text (never microphone audio) to Google's Gemini API for conservative word/spelling correction. Create a free API key in Google AI Studio and add it in Settings. The Gemini free tier has usage limits and may change; Google states that free-tier content may be used to improve its products. The key is stored in the app configuration file on this computer. Do not use this mode for confidential or sensitive dictation. If correction fails, VoiceType types the original Whisper transcript instead.
 
-## Deploy on Vercel
+## Current limits
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- VoiceType types phrase-sized chunks after short pauses rather than streaming individual words.
+- Whisper supplies recognition and punctuation. A separate grammar-rewrite layer is not connected yet; Hindi-English mixed speech correction needs additional work.
+- Online mode does not provide cloud speech recognition: Whisper still transcribes locally, and Gemini only corrects recognized text.
+- Cross-app typing relies on OS input permissions and must be exercised in real target apps on both macOS and Windows before release.
+- The current Mac app is ad-hoc signed and has not been notarized. The DMG installer could not be created in this environment; the `.app` bundle was produced successfully.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Build
+
+```sh
+npm run lint
+npm run build
+cd src-tauri && cargo check
+```
+
+For a desktop installer, use `npm run tauri build` on a machine with the platform's Tauri prerequisites installed. Windows builds and permissions still need verification on Windows.
